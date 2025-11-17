@@ -1,0 +1,63 @@
+.reviews-section {
+    margin-top: 40px;
+}
+
+.avg-rating {
+    font-size: 18px;
+    margin-bottom: 20px;
+}
+
+.star-rating {
+    font-size: 30px;
+    cursor: pointer;
+    color: #ccc;
+}
+
+.star {
+    transition: 0.2s;
+}
+
+.star.active {
+    color: #f1c40f;
+}
+
+#review-text {
+    width: 100%;
+    min-height: 120px;
+    margin-top: 10px;
+    padding: 10px;
+    resize: vertical;
+}
+
+#save-review {
+    margin-top: 10px;
+    padding: 8px 14px;
+    background: #ffb76b;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.review-item {
+    background: #fff;
+    padding: 14px 16px;
+    border-radius: 10px;
+    box-shadow: 0 3px 6px rgba(0,0,0,0.05);
+    margin-bottom: 14px;
+}
+
+.review-header {
+    display: flex;
+    justify-content: space-between;
+}
+
+.review-rating {
+    font-size: 18px;
+}
+
+.review-date {
+    display: block;
+    margin-top: 6px;
+    font-size: 12px;
+    color: #aaa;
+}

@@ -1,0 +1,140 @@
+.calculator-main {
+  max-width: 1100px;
+  margin: 40px auto;
+  padding: 0 20px;
+}
+
+.page-header {
+  text-align: center;
+  margin-bottom: 30px;
+}
+
+.calculator-box {
+  background: #fff;
+  padding: 30px;
+  border-radius: 20px;
+  box-shadow: 0 8px 25px rgba(0,0,0,0.08);
+  margin-bottom: 50px;
+}
+
+.search-block {
+  position: relative;
+}
+
+#searchInput {
+  width: 100%;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid #ccc;
+}
+
+#searchResults {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: 100%;
+  background: #ffffff;
+  border: 1px solid #ddd;
+  border-top: none;
+  border-radius: 0 0 12px 12px;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+  max-height: 250px;
+  overflow-y: auto;
+  display: none;
+  z-index: 9999;
+}
+
+.result-item {
+  padding: 12px 14px;
+  cursor: pointer;
+  transition: 0.15s;
+}
+
+.result-item:hover {
+  background: #f2f2f2;
+}
+
+.result-item.disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.calc-row {
+  display: flex;
+  gap: 10px;
+  margin-top: 15px;
+}
+
+.calc-row input {
+  flex: 1;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid #ccc;
+}
+
+.calc-row button {
+  padding: 12px 20px;
+  border: none;
+  background: #ff7d3a;
+  border-radius: 10px;
+  color: white;
+  cursor: pointer;
+}
+
+.calc-row button:hover {
+  background: #ff5e0a;
+}
+
+.calc-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 20px;
+}
+
+.calc-table th {
+  background: #ffe5d4;
+  padding: 12px;
+  border-radius: 6px;
+}
+
+.calc-table td {
+  padding: 12px;
+  text-align: center;
+}
+
+.remove-btn {
+  background: red;
+  padding: 6px 12px;
+  border: none;
+  border-radius: 6px;
+  color: white;
+  cursor: pointer;
+}
+
+.total-box {
+  text-align: right;
+  font-size: 22px;
+  margin-top: 20px;
+  font-weight: 600;
+}
+
+.recipes-section h2 {
+  margin-bottom: 10px;
+}
+.amount-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+}
+
+#amountInput {
+  flex: 1;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid #ccc;
+}
+
+#unitLabel {
+  min-width: 40px;
+}
