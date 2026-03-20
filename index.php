@@ -16,29 +16,36 @@ require_once __DIR__ . '/config/db_connect.php';
   <link rel="stylesheet" href="styles/footer.css">
 </head>
 <body>
+  <?php
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
+$isLoggedIn = isset($_SESSION['user_id']);
+$navAvatar = !empty($_SESSION['user_avatar'])
+    ? $_SESSION['user_avatar']
+    : 'assets/images/avatar.png';
+?>
   <!-- ===== Навігація ===== -->
   <header>
   <div class="nav-container">
-    <!-- Лого -->
     <div class="logo">
       <a href="index.php">
         <img src="assets/images/FoodFusion.png" alt="FoodFusion Logo">
       </a>
     </div>
 
-    <!-- Меню -->
     <nav>
       <ul>
         <li><a href="search.php">Пошук рецептів</a></li>
-        <li><a href="calculator.php">Калькулятор калорій</a></li>
+        <li><a class="active" href="calculator.php">Калькулятор калорій</a></li>
         <li><a href="shopping_list.php">Список покупок</a></li>
 
-        <?php if (isset($_SESSION['user_id'])): ?>
-          <!-- Профіль -->
+        <?php if ($isLoggedIn): ?>
           <li class="profile-menu">
             <button type="button" class="profile-btn">
-              <img src="assets/images/avatar.png" alt="Profile" />
-              <span><?= htmlspecialchars($_SESSION['user_name']) ?: 'Профіль' ?></span>
+              <img src="<?= htmlspecialchars($navAvatar) ?>" alt="Profile">
+              <span><?= htmlspecialchars($_SESSION['user_name'] ?? 'Профіль') ?></span>
             </button>
 
             <ul class="dropdown">
@@ -50,7 +57,6 @@ require_once __DIR__ . '/config/db_connect.php';
             </ul>
           </li>
         <?php else: ?>
-          <!-- Якщо користувач не увійшов -->
           <li><a href="login.php" class="login-btn">Увійти</a></li>
           <li><a href="register.php" class="register-btn">Реєстрація</a></li>
         <?php endif; ?>

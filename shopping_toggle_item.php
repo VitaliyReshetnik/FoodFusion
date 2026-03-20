@@ -4,9 +4,9 @@ require_once __DIR__ . "/config/db_connect.php";
 
 if (!isset($_SESSION['user_id'])) exit;
 
-$user_id = $_SESSION['user_id'];
+$user_id      = $_SESSION['user_id'];
 $ingredient_id = $_POST['ingredient_id'] ?? null;
-$is_checked = ($_POST['checked'] == 1) ? 1 : 0;
+$is_checked    = ($_POST['checked'] == 1) ? 1 : 0;
 
 if (!$ingredient_id) exit;
 

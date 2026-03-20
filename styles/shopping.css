@@ -1,118 +1,408 @@
 .shopping-page {
-  background-color: #fff8f2;
+  background:
+    radial-gradient(circle at top left, rgba(227, 139, 41, 0.10), transparent 26%),
+    linear-gradient(180deg, #fffaf4 0%, #fff5ec 100%);
 }
 
 .shopping-main {
-  max-width: 1100px;
-  margin: 90px auto 40px;
+  max-width: 1240px;
+  margin: 90px auto 48px;
   padding: 0 20px 60px;
 }
 
-.shopping-header h1 {
-  font-size: 32px;
+.shopping-hero {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 28px;
+  border-radius: 24px;
+  background: linear-gradient(135deg, #fffdfb 0%, #fff3e5 100%);
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.08);
+  border: 1px solid rgba(227, 139, 41, 0.12);
+  margin-bottom: 24px;
+}
+
+.shopping-hero-text {
+  flex: 1 1 560px;
+}
+
+.shopping-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: rgba(227, 139, 41, 0.12);
+  color: #b86817;
+  font-size: 13px;
   font-weight: 700;
-  margin-bottom: 20px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  margin-bottom: 14px;
 }
 
-/* Блок інгредієнтів */
-.shopping-ingredients {
-  background: #ffffff;
-  border-radius: 16px;
-  padding: 20px 24px;
-  box-shadow: 0 8px 20px rgba(0,0,0,0.06);
-  margin-bottom: 30px;
+.shopping-hero h1 {
+  margin: 0 0 10px;
+  font-size: 36px;
+  line-height: 1.1;
+  color: #2d2d2d;
 }
 
-.shopping-ingredients h2,
-.shopping-recipes h2 {
-  font-size: 20px;
-  margin-bottom: 12px;
+.shopping-hero p {
+  margin: 0;
+  max-width: 700px;
+  font-size: 16px;
+  line-height: 1.6;
+  color: #6a6a6a;
+}
+
+.shopping-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(120px, 1fr));
+  gap: 14px;
+  min-width: 330px;
+}
+
+.shopping-stat-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  padding: 18px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.82);
+  border: 1px solid rgba(227, 139, 41, 0.10);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.05);
+}
+
+.shopping-stat-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #7a7a7a;
+}
+
+.shopping-stat-card strong {
+  font-size: 28px;
+  line-height: 1;
+  color: #2e2e2e;
+}
+
+.shopping-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.25fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.shopping-section {
+  background: rgba(255, 255, 255, 0.96);
+  border-radius: 24px;
+  padding: 24px;
+  border: 1px solid rgba(227, 139, 41, 0.10);
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.07);
+}
+
+.section-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.section-heading h2 {
+  margin: 0 0 6px;
+  font-size: 24px;
+  color: #2d2d2d;
+}
+
+.section-heading p {
+  margin: 0;
+  color: #7a7a7a;
+  font-size: 14px;
+}
+
+.section-counter {
+  flex-shrink: 0;
+  padding: 10px 14px;
+  border-radius: 999px;
+  background: #fff4e8;
+  color: #b86817;
+  font-weight: 700;
+  font-size: 13px;
+  border: 1px solid rgba(227, 139, 41, 0.14);
 }
 
 .ingredients-list {
   list-style: none;
   margin: 0;
   padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
 .ingredient-row {
-  padding: 8px 0;
-  border-bottom: 1px solid #f0e4d8;
+  border: 1px solid #f3e3d3;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #fffdfa 0%, #fff8f1 100%);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
 }
 
-.ingredient-row:last-child {
-  border-bottom: none;
+.ingredient-row:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.06);
+  border-color: rgba(227, 139, 41, 0.22);
 }
 
 .ingredient-form {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 15px;
+  gap: 14px;
+  padding: 14px 16px;
 }
 
-.ingredient-form input[type="checkbox"] {
-  width: 18px;
-  height: 18px;
+.ingredient-checkbox {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.ingredient-checkbox input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  cursor: pointer;
+}
+
+.ingredient-checkbox span {
+  width: 22px;
+  height: 22px;
+  border-radius: 8px;
+  border: 2px solid #d6b08a;
+  background: #fff;
+  transition: all 0.18s ease;
+  display: inline-block;
+  position: relative;
+}
+
+.ingredient-checkbox input:checked + span {
+  background: #e38b29;
+  border-color: #e38b29;
+}
+
+.ingredient-checkbox input:checked + span::after {
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: 2px;
+  width: 5px;
+  height: 11px;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.ingredient-content {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
 .ingredient-name {
-  font-weight: 600;
+  font-size: 16px;
+  font-weight: 700;
+  color: #2f2f2f;
+  word-break: break-word;
 }
 
 .ingredient-amount {
-  color: #7f8c8d;
+  color: #7c7c7c;
+  font-size: 14px;
+  line-height: 1.45;
+  word-break: break-word;
 }
 
-/* перекреслення купленого */
+.ingredient-row.checked {
+  background: linear-gradient(180deg, #fafafa 0%, #f5f5f5 100%);
+  border-color: #e8e8e8;
+}
+
 .ingredient-row.checked .ingredient-name,
 .ingredient-row.checked .ingredient-amount {
   text-decoration: line-through;
-  color: #b0b0b0;
+  color: #ababab;
 }
 
-.no-items,
-.no-recipes {
-  margin: 10px 0;
-  color: #7f8c8d;
+.shopping-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 22px;
+  border-radius: 20px;
+  background: linear-gradient(180deg, #fffdfb 0%, #fff7ef 100%);
+  border: 1px dashed rgba(227, 139, 41, 0.30);
 }
 
-/* Блок рецептів */
-.shopping-recipes {
-  background: #ffffff;
-  border-radius: 16px;
-  padding: 20px 24px 10px;
-  box-shadow: 0 8px 20px rgba(0,0,0,0.06);
+.shopping-empty-state h3 {
+  margin: 0;
+  font-size: 20px;
+  color: #2d2d2d;
 }
 
-.shopping-recipes .recipes-container {
+.shopping-empty-state p {
+  margin: 0;
+  color: #767676;
+  line-height: 1.5;
+}
+
+.shopping-link-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 12px;
+  background: #e38b29;
+  color: #fff;
+  text-decoration: none;
+  font-weight: 700;
+  transition: background 0.18s ease, transform 0.18s ease;
+}
+
+.shopping-link-btn:hover {
+  background: #cf7c22;
+  transform: translateY(-1px);
+}
+
+.compact-empty-state {
+  min-height: 180px;
+  justify-content: center;
+}
+
+.shopping-recipes-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 16px;
+  gap: 18px;
 }
 
 .shopping-card {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
+  overflow: hidden;
+  border-radius: 20px;
+  border: 1px solid rgba(227, 139, 41, 0.10);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.08);
 }
 
-.shopping-card .info h3 {
-  font-size: 18px;
+.shopping-card .info {
+  padding: 16px 16px 72px;
+}
+
+.shopping-card .info p {
+  display: none;
 }
 
 .shopping-card .card-actions {
   display: flex;
-  justify-content: flex-end;
-  margin-top: 10px;
+  justify-content: center;
+  margin-top: 0;
+}
+
+.shopping-card .details-btn {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.shopping-difficulty-badge {
+  display: inline-flex;
+  margin-bottom: 10px;
+  padding: 7px 11px;
+  border-radius: 999px;
+  background: #fff3e3;
+  color: #b86817;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.no-items,
+.no-recipes {
+  margin: 0;
+  color: #7f8c8d;
+}
+
+@media (max-width: 1080px) {
+  .shopping-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .shopping-hero {
+    flex-direction: column;
+  }
+
+  .shopping-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    min-width: 0;
+  }
 }
 
 @media (max-width: 768px) {
   .shopping-main {
     margin-top: 80px;
+    padding: 0 14px 46px;
   }
 
-  .shopping-header h1 {
-    font-size: 26px;
+  .shopping-hero,
+  .shopping-section {
+    padding: 18px;
+    border-radius: 20px;
+  }
+
+  .shopping-hero h1 {
+    font-size: 28px;
+  }
+
+  .shopping-stats {
+    grid-template-columns: 1fr;
+  }
+
+  .section-heading {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .section-counter {
+    align-self: flex-start;
+  }
+
+  .ingredient-form {
+    gap: 12px;
+    padding: 13px 14px;
+  }
+
+  .shopping-recipes-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .shopping-hero h1 {
+    font-size: 24px;
+  }
+
+  .section-heading h2 {
+    font-size: 22px;
+  }
+
+  .ingredient-name {
+    font-size: 15px;
+  }
+
+  .ingredient-amount {
+    font-size: 13px;
   }
 }

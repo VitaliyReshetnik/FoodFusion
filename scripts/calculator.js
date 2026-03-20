@@ -1,6 +1,3 @@
-// =============================
-// Переклад одиниць
-// =============================
 function unitLabelFromType(type) {
     switch (type) {
         case 'g': return 'г';
@@ -11,77 +8,192 @@ function unitLabelFromType(type) {
     }
 }
 
-const searchInput  = document.getElementById("searchInput");
-const searchBox    = document.getElementById("searchResults");
-const amountInput  = document.getElementById("amountInput");
-const unitLabelEl  = document.getElementById("unitLabel");
-let selected = []; // всі продукти у списку
+const searchInput = document.getElementById("searchInput");
+const searchBox = document.getElementById("searchResults");
+const amountInput = document.getElementById("amountInput");
+const unitLabelEl = document.getElementById("unitLabel");
+const productTable = document.getElementById("productTable");
+const totalsBox = document.getElementById("totalsBox");
+const addProductBtn = document.getElementById("addProductBtn");
 
-// =============================
-// АВТОПОШУК ПРОДУКТІВ
-// =============================
+let selected = [];
+let activeRequestId = 0;
+
+function openSearchBox() {
+    if (searchBox.innerHTML.trim() !== "") {
+        searchBox.classList.add("is-open");
+    }
+}
+
+function closeSearchBox() {
+    searchBox.classList.remove("is-open");
+}
+
+function resetSelectedIngredient() {
+    delete searchInput.dataset.id;
+    delete searchInput.dataset.calories;
+    delete searchInput.dataset.protein;
+    delete searchInput.dataset.fat;
+    delete searchInput.dataset.carbs;
+    delete searchInput.dataset.unitType;
+    delete searchInput.dataset.unitWeight;
+    unitLabelEl.textContent = "од.";
+}
+
+function setIngredientToInput(ing) {
+    searchInput.value = ing.name;
+    searchInput.dataset.id = ing.id;
+    searchInput.dataset.calories = ing.calories;
+    searchInput.dataset.protein = ing.protein;
+    searchInput.dataset.fat = ing.fat;
+    searchInput.dataset.carbs = ing.carbs;
+    searchInput.dataset.unitType = ing.unit_type;
+    searchInput.dataset.unitWeight = ing.unit_weight;
+
+    unitLabelEl.textContent = unitLabelFromType(ing.unit_type);
+    amountInput.value = (ing.unit_type === 'piece' || ing.unit_type === 'tbsp') ? 1 : 100;
+
+    closeSearchBox();
+}
+
 async function loadIngredients(query = "") {
+    const requestId = ++activeRequestId;
 
-    const res = await fetch("search_ingredients.php?q=" + encodeURIComponent(query));
-    const data = await res.json();
+    try {
+        const res = await fetch("search_ingredients.php?q=" + encodeURIComponent(query));
+        const data = await res.json();
 
-    searchBox.innerHTML = "";
+        if (requestId !== activeRequestId) return;
 
-    if (!data.length) {
-        searchBox.innerHTML = `<div class="result-item disabled">Нічого не знайдено</div>`;
-        searchBox.style.display = "block";
+        searchBox.innerHTML = "";
+
+        if (!Array.isArray(data) || !data.length) {
+            if (document.activeElement === searchInput) {
+                searchBox.innerHTML = `<div class="result-item disabled">Нічого не знайдено</div>`;
+                openSearchBox();
+            } else {
+                closeSearchBox();
+            }
+            return;
+        }
+
+        data.forEach(ing => {
+            const item = document.createElement("div");
+            item.className = "result-item";
+            item.textContent = ing.name;
+
+            item.addEventListener("mousedown", (e) => {
+                e.preventDefault();
+                setIngredientToInput(ing);
+            });
+
+            searchBox.appendChild(item);
+        });
+
+        if (document.activeElement === searchInput) {
+            openSearchBox();
+        }
+    } catch (error) {
+        searchBox.innerHTML = `<div class="result-item disabled">Помилка завантаження</div>`;
+        openSearchBox();
+    }
+}
+
+function renderEmptyState() {
+    productTable.innerHTML = `
+        <tr class="empty-row">
+            <td colspan="7">
+                <div class="table-empty-state">
+                    <div class="table-empty-state__icon">🍽️</div>
+                    <div class="table-empty-state__title">Поки що нічого не додано</div>
+                    <div class="table-empty-state__text">Вибери продукт у пошуку, введи кількість і натисни «Додати»</div>
+                </div>
+            </td>
+        </tr>
+    `;
+}
+
+function updateTable() {
+    if (!selected.length) {
+        renderEmptyState();
         return;
     }
 
-    data.forEach(ing => {
-        const div = document.createElement("div");
-        div.className = "result-item";
-        div.textContent = ing.name;
+    productTable.innerHTML = "";
 
-        div.onclick = () => {
-            searchInput.value = ing.name;
-            searchInput.dataset.id        = ing.id;
-            searchInput.dataset.calories  = ing.calories;
-            searchInput.dataset.protein   = ing.protein;
-            searchInput.dataset.fat       = ing.fat;
-            searchInput.dataset.carbs     = ing.carbs;
-            searchInput.dataset.unitType  = ing.unit_type;
-            searchInput.dataset.unitWeight = ing.unit_weight;
-
-            unitLabelEl.textContent = unitLabelFromType(ing.unit_type);
-
-            amountInput.value = (ing.unit_type === 'piece' || ing.unit_type === 'tbsp') ? 1 : 100;
-
-            searchBox.style.display = "none";
-        };
-
-        searchBox.appendChild(div);
+    selected.forEach((item, index) => {
+        const row = document.createElement("tr");
+        row.innerHTML = `
+            <td>${item.name}</td>
+            <td>${item.amount} ${unitLabelFromType(item.unitType)}</td>
+            <td>${item.kcal.toFixed(1)}</td>
+            <td>${item.prot.toFixed(1)}</td>
+            <td>${item.fat.toFixed(1)}</td>
+            <td>${item.carb.toFixed(1)}</td>
+            <td><button class="remove-btn" type="button" onclick="removeItem(${index})">×</button></td>
+        `;
+        productTable.appendChild(row);
     });
-
-    searchBox.style.display = "block";
 }
 
-searchInput.addEventListener("focus", () => loadIngredients(""));
-searchInput.addEventListener("input", () => {
+function updateTotals() {
+    let kcal = 0;
+    let prot = 0;
+    let fat = 0;
+    let carb = 0;
+
+    selected.forEach(item => {
+        kcal += item.kcal;
+        prot += item.prot;
+        fat += item.fat;
+        carb += item.carb;
+    });
+
+    totalsBox.textContent = `Всього: ${kcal.toFixed(1)} ккал • Б: ${prot.toFixed(1)} г • Ж: ${fat.toFixed(1)} г • В: ${carb.toFixed(1)} г`;
+}
+
+function removeItem(index) {
+    selected.splice(index, 1);
+    updateTable();
+    updateTotals();
+}
+window.removeItem = removeItem;
+
+searchInput.addEventListener("focus", () => {
     loadIngredients(searchInput.value.trim());
 });
 
-// =============================
-// ДОДАВАННЯ ПРОДУКТА
-// =============================
-document.getElementById("addProductBtn").onclick = function () {
+searchInput.addEventListener("input", () => {
+    resetSelectedIngredient();
+    loadIngredients(searchInput.value.trim());
+});
 
-    const id        = searchInput.dataset.id;
-    const name      = searchInput.value;
+searchInput.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+        closeSearchBox();
+    }
+});
+
+document.addEventListener("click", (e) => {
+    if (!e.target.closest(".search-block")) {
+        closeSearchBox();
+    }
+});
+
+addProductBtn.addEventListener("click", () => {
+    const id = searchInput.dataset.id;
+    const name = searchInput.value.trim();
     const calories100 = parseFloat(searchInput.dataset.calories || 0);
-    const protein100  = parseFloat(searchInput.dataset.protein || 0);
-    const fat100      = parseFloat(searchInput.dataset.fat || 0);
-    const carbs100    = parseFloat(searchInput.dataset.carbs || 0);
-    const unitType    = searchInput.dataset.unitType || 'g';
-    const unitWeight  = parseFloat(searchInput.dataset.unitWeight || 1);
-    const amount      = parseFloat(amountInput.value);
+    const protein100 = parseFloat(searchInput.dataset.protein || 0);
+    const fat100 = parseFloat(searchInput.dataset.fat || 0);
+    const carbs100 = parseFloat(searchInput.dataset.carbs || 0);
+    const unitType = searchInput.dataset.unitType || 'g';
+    const unitWeight = parseFloat(searchInput.dataset.unitWeight || 1);
+    const amount = parseFloat(amountInput.value);
 
-    if (!id || !amount || amount <= 0) return;
+    if (!id || !name || !amount || amount <= 0) {
+        return;
+    }
 
     let grams;
 
@@ -93,121 +205,99 @@ document.getElementById("addProductBtn").onclick = function () {
 
     const kcal = calories100 * grams / 100;
     const prot = protein100 * grams / 100;
-    const fat  = fat100 * grams / 100;
+    const fat = fat100 * grams / 100;
     const carb = carbs100 * grams / 100;
 
-    selected.push({ source:"manual", name, unitType, amount, grams, kcal, prot, fat, carb });
+    selected.push({
+        source: "manual",
+        name,
+        unitType,
+        amount,
+        grams,
+        kcal,
+        prot,
+        fat,
+        carb
+    });
 
     updateTable();
     updateTotals();
 
     searchInput.value = "";
     amountInput.value = "";
-    unitLabelEl.textContent = "од.";
-};
+    resetSelectedIngredient();
+    closeSearchBox();
+});
 
-
-// =============================
-// ПОКАЗ ТАБЛИЦІ
-// =============================
-function updateTable() {
-    const tbody = document.getElementById("productTable");
-    tbody.innerHTML = "";
-
-    selected.forEach((item, i) => {
-        tbody.innerHTML += `
-        <tr>
-            <td>${item.name}</td>
-            <td>${item.amount} ${unitLabelFromType(item.unitType)}</td>
-            <td>${item.kcal.toFixed(1)}</td>
-            <td>${item.prot.toFixed(1)}</td>
-            <td>${item.fat.toFixed(1)}</td>
-            <td>${item.carb.toFixed(1)}</td>
-            <td><button class="remove-btn" onclick="removeItem(${i})">X</button></td>
-        </tr>`;
-    });
-}
-
-function removeItem(i) {
-    selected.splice(i, 1);
-    updateTable();
-    updateTotals();
-}
-window.removeItem = removeItem;
-
-
-// =============================
-// ПІДСУМОК
-// =============================
-function updateTotals() {
-    let kcal=0, prot=0, fat=0, carb=0;
-
-    selected.forEach(i => {
-        kcal += i.kcal;
-        prot += i.prot;
-        fat  += i.fat;
-        carb += i.carb;
-    });
-
-    document.getElementById("totalsBox").textContent =
-        `Всього: ${kcal.toFixed(1)} ккал • Б: ${prot.toFixed(1)} г • Ж: ${fat.toFixed(1)} г • В: ${carb.toFixed(1)} г`;
-}
-
-
-// =============================
-// ДОДАВАННЯ РЕЦЕПТА
-// =============================
 async function addRecipeToCalculator(recipeId, btn) {
-    const res = await fetch("get_recipe_ingredients.php?recipe_id=" + recipeId);
-    const data = await res.json();
+    try {
+        const res = await fetch("get_recipe_ingredients.php?recipe_id=" + recipeId);
+        const data = await res.json();
 
-    data.forEach(row => {
+        data.forEach(row => {
+            let grams;
+            const unitType = row.unit_type;
+            const value = parseFloat(row.value);
+            const unitWeight = parseFloat(row.unit_weight);
 
-        let grams;
-        const unitType = row.unit_type;
-        const value = parseFloat(row.value);
-        const unitWeight = parseFloat(row.unit_weight);
+            if (unitType === 'g' || unitType === 'ml') {
+                grams = value;
+            } else {
+                grams = value > 10 ? value : value * unitWeight;
+            }
 
-        if (unitType === 'g' || unitType === 'ml') grams = value;
-        else grams = value > 10 ? value : value * unitWeight;
+            const kcal = row.calories * grams / 100;
+            const prot = row.protein * grams / 100;
+            const fat = row.fat * grams / 100;
+            const carb = row.carbs * grams / 100;
 
-        const kcal = row.calories * grams / 100;
-        const prot = row.protein * grams / 100;
-        const fat  = row.fat * grams / 100;
-        const carb = row.carbs * grams / 100;
-
-        selected.push({
-            source: "recipe",
-            recipe_id: recipeId,
-            name: row.name,
-            amount: value,
-            unitType,
-            grams,
-            kcal, prot, fat, carb
+            selected.push({
+                source: "recipe",
+                recipe_id: recipeId,
+                name: row.name,
+                amount: value,
+                unitType,
+                grams,
+                kcal,
+                prot,
+                fat,
+                carb
+            });
         });
-    });
 
-    updateTable();
-    updateTotals();
+        updateTable();
+        updateTotals();
 
-    btn.style.display = "none";
-    btn.parentElement.querySelector(".recipe-remove-btn").style.display = "inline-block";
+        btn.style.display = "none";
+        const removeBtn = btn.parentElement.querySelector(".recipe-remove-btn");
+        if (removeBtn) {
+            removeBtn.style.display = "inline-block";
+        }
+    } catch (error) {
+        console.error("Помилка додавання рецепта:", error);
+    }
 }
 
 function removeRecipeFromCalculator(recipeId, btn) {
-    selected = selected.filter(i => i.recipe_id != recipeId);
+    selected = selected.filter(item => item.recipe_id != recipeId);
 
     updateTable();
     updateTotals();
 
     btn.style.display = "none";
-    btn.parentElement.querySelector(".recipe-add-btn").style.display = "inline-block";
+    const addBtn = btn.parentElement.querySelector(".recipe-add-btn");
+    if (addBtn) {
+        addBtn.style.display = "inline-block";
+    }
 }
 
-document.querySelectorAll(".recipe-add-btn").forEach(btn =>
-    btn.onclick = () => addRecipeToCalculator(btn.dataset.recipeId, btn)
-);
+document.querySelectorAll(".recipe-add-btn").forEach(btn => {
+    btn.addEventListener("click", () => addRecipeToCalculator(btn.dataset.recipeId, btn));
+});
 
-document.querySelectorAll(".recipe-remove-btn").forEach(btn =>
-    btn.onclick = () => removeRecipeFromCalculator(btn.dataset.recipeId, btn)
-);
+document.querySelectorAll(".recipe-remove-btn").forEach(btn => {
+    btn.addEventListener("click", () => removeRecipeFromCalculator(btn.dataset.recipeId, btn));
+});
+
+renderEmptyState();
+updateTotals();

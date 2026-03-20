@@ -11,7 +11,8 @@ body {
   color: #2F3E46;
   min-height: 100vh;
   scroll-behavior: smooth;
-  padding-top: 60px; /* щоб контент не заходив під хедер */
+  margin-top: 60px  ;
+  /* щоб контент не заходив під хедер */
 }
 
 /* ===== БАНЕР ===== */

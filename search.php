@@ -1,4 +1,5 @@
 <?php
+session_start();
 require_once __DIR__ . '/config/db_connect.php';
 
 // ===== Отримуємо категорії =====
@@ -19,8 +20,14 @@ if (isset($_GET['ajax']) && $_GET['ajax'] === '1') {
     $cuisineFilter = $_GET['cuisine'] ?? [];
     $diffFilter    = $_GET['difficulty'] ?? [];
 
-    // ⚠️ Прибираємо r.rating — беремо тільки базові поля
-    $sql = "SELECT DISTINCT r.id, r.title, r.image, r.cook_time, r.difficulty, r.is_vegan
+    $sql = "SELECT DISTINCT 
+                r.id, 
+                r.title, 
+                r.image, 
+                r.cook_time, 
+                r.difficulty, 
+                r.is_vegan,
+                r.description
             FROM recipes r
             LEFT JOIN recipe_categories rc ON r.id = rc.recipe_id
             LEFT JOIN categories c ON rc.category_id = c.id
@@ -71,54 +78,74 @@ if (isset($_GET['ajax']) && $_GET['ajax'] === '1') {
     }
 
     $sql .= " ORDER BY r.created_at DESC";
+
     $stmt = $pdo->prepare($sql);
     $stmt->execute($params);
     $recipes = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
     if (!$recipes) {
-        echo "<p style='grid-column:1/-1;text-align:center;'>Нічого не знайдено 🥺</p>";
+        echo "
+        <div class='search-empty-state'>
+            <div class='search-empty-icon'>🔎</div>
+            <h3>Нічого не знайдено</h3>
+            <p>Спробуй змінити запит або послабити фільтри.</p>
+        </div>";
         exit;
     }
 
-    // 🔥 Готуємо один statement для рейтингу, щоб не створювати в кожній ітерації
     $ratingStmt = $pdo->prepare("SELECT AVG(rating) FROM reviews WHERE recipe_id = ?");
+    $output = '';
 
     foreach ($recipes as $r) {
-        // 👉 Дістаємо середній рейтинг з reviews
         $ratingStmt->execute([$r['id']]);
         $avg = $ratingStmt->fetchColumn();
         $avg = $avg ? (float)$avg : 0.0;
         $ratingVal = number_format($avg, 1);
 
-        // 👉 Фільтр по мінімальному рейтингу (якщо вибрано у фільтрах)
         if ($rating !== '' && is_numeric($rating) && $avg < (float)$rating) {
             continue;
         }
 
-        $img = htmlspecialchars($r['image'] ?: 'placeholder.jpg');
+        $img   = htmlspecialchars($r['image'] ?: '');
         $title = htmlspecialchars($r['title']);
-        $time = (int)$r['cook_time'];
-        $diff = ucfirst($r['difficulty']);
-        $badge = $r['is_vegan']
-            ? "<span style='color:#27ae60;'>🌱 Веганське</span>"
-            : "<span style='color:#e67e22;'>🍖 Не веганське</span>";
+        $time  = (int)$r['cook_time'];
+        $diff  = ucfirst(htmlspecialchars($r['difficulty']));
+        $id    = (int)$r['id'];
 
-        $id = (int)$r['id'];
+        $rawDesc = $r['description'] ?? '';
+        $shortDesc = trim($rawDesc) !== ''
+            ? htmlspecialchars(mb_strimwidth(strip_tags($rawDesc), 0, 70, "..."))
+            : "Опис скоро з’явиться...";
 
-        echo "<div class='recipe-card'>
-                <img src='assets/images/{$img}' alt='{$title}'>
-                <div class='info'>
-                  <h3>{$title}</h3>
-                  <p>⏱ {$time} хв | {$diff}</p>
-                  <p>⭐ {$ratingVal} / 5</p>
-                  <p>{$badge}</p>
-                </div>
-                <div class='card-actions'>
-                  <button class='details-btn' onclick=\"location.href='recipe.php?id={$id}'\">Детальніше</button>
-                  <button type='button' class='collection-btn' onclick='openCollectionPopup({$id})'>➕ У колекцію</button>
-                </div>
-              </div>";
+        $output .= "
+        <div class='recipe-card' onclick=\"location.href='recipe.php?id={$id}'\">
+            <div class='image-wrapper'>
+                " . (
+                    $img
+                        ? "<img src='assets/images/{$img}' alt='{$title}'>"
+                        : "<div class='no-photo'>Фото<br>немає</div>"
+                ) . "
+            </div>
+            <div class='info'>
+                <h3>{$title}</h3>
+                <p>⏱ {$time} хв • {$diff}</p>
+                <p>⭐ {$ratingVal}</p>
+                <p>{$shortDesc}</p>
+            </div>
+        </div>";
     }
+
+    if ($output === '') {
+        echo "
+        <div class='search-empty-state'>
+            <div class='search-empty-icon'>🧾</div>
+            <h3>За цими фільтрами рецептів немає</h3>
+            <p>Скинь частину фільтрів або зменш мінімальний рейтинг.</p>
+        </div>";
+        exit;
+    }
+
+    echo $output;
     exit;
 }
 ?>
@@ -136,111 +163,68 @@ if (isset($_GET['ajax']) && $_GET['ajax'] === '1') {
   <link rel="stylesheet" href="styles/cards.css">
 
   <style>
-    /* Мінімальні стилі для popup колекцій, окремо від існуючих */
-    .collection-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(0,0,0,0.5);
-      display: none;
-      z-index: 900;
-    }
-    .collection-overlay.active {
-      display: block;
-    }
-    .collection-popup {
-      position: fixed;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      width: 320px;
-      max-width: 90%;
-      background: #fff;
-      padding: 20px;
-      border-radius: 15px;
-      box-shadow: 0 8px 25px rgba(0,0,0,0.2);
-      display: none;
-      z-index: 901;
-    }
-    .collection-popup.active {
-      display: block;
-    }
-    .collection-btn {
-      margin-left: 8px;
-      background: #f5f5f5;
-      border: none;
-      padding: 8px 12px;
-      border-radius: 8px;
-      cursor: pointer;
-      font-size: 0.9rem;
-      transition: background 0.2s ease, transform 0.1s ease;
-    }
-    .collection-btn:hover {
-      background: #e6e6e6;
-      transform: translateY(-1px);
-    }
-    .card-actions {
+    .image-wrapper {
+      width: 100%;
+      height: 200px;
+      background: #f4f4f4;
       display: flex;
-      justify-content: space-between;
       align-items: center;
-      gap: 8px;
-      margin-top: 10px;
+      justify-content: center;
+      overflow: hidden;
     }
-    #collectionList div.collection-item {
-      padding: 8px;
-      border-radius: 6px;
+
+    .image-wrapper img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .no-photo {
+      font-size: 16px;
+      color: #888;
+      text-align: center;
+      line-height: 1.4;
+    }
+
+    .recipe-card {
       cursor: pointer;
-      margin-bottom: 4px;
-      border: 1px solid #eee;
     }
-    #collectionList div.collection-item:hover {
-      background: #fafafa;
-    }
-    .add-collection-form {
-      margin-top: 10px;
-      display: flex;
-      gap: 6px;
-    }
-    .add-collection-form input {
-      flex: 1;
-      padding: 6px 8px;
-      border-radius: 6px;
-      border: 1px solid #ddd;
-    }
-    .add-collection-form button {
-      padding: 6px 10px;
-      border-radius: 6px;
-      border: none;
-      background: #ff7f50;
-      color: #fff;
-      cursor: pointer;
+
+    body.popup-open {
+      overflow: hidden;
     }
   </style>
 </head>
 <body>
+<?php
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 
-<!-- ===== Навігація ===== -->
+$isLoggedIn = isset($_SESSION['user_id']);
+$navAvatar = !empty($_SESSION['user_avatar'])
+    ? $_SESSION['user_avatar']
+    : 'assets/images/avatar.png';
+?>
 <header>
   <div class="nav-container">
-    <!-- Лого -->
     <div class="logo">
       <a href="index.php">
         <img src="assets/images/FoodFusion.png" alt="FoodFusion Logo">
       </a>
     </div>
 
-    <!-- Меню -->
     <nav>
       <ul>
         <li><a href="search.php">Пошук рецептів</a></li>
-        <li><a href="calculator.php">Калькулятор калорій</a></li>
+        <li><a class="active" href="calculator.php">Калькулятор калорій</a></li>
         <li><a href="shopping_list.php">Список покупок</a></li>
 
-        <?php if (isset($_SESSION['user_id'])): ?>
-          <!-- Профіль -->
+        <?php if ($isLoggedIn): ?>
           <li class="profile-menu">
             <button type="button" class="profile-btn">
-              <img src="assets/images/avatar.png" alt="Profile" />
-              <span><?= htmlspecialchars($_SESSION['user_name']) ?: 'Профіль' ?></span>
+              <img src="<?= htmlspecialchars($navAvatar) ?>" alt="Profile">
+              <span><?= htmlspecialchars($_SESSION['user_name'] ?? 'Профіль') ?></span>
             </button>
 
             <ul class="dropdown">
@@ -252,7 +236,6 @@ if (isset($_GET['ajax']) && $_GET['ajax'] === '1') {
             </ul>
           </li>
         <?php else: ?>
-          <!-- Якщо користувач не увійшов -->
           <li><a href="login.php" class="login-btn">Увійти</a></li>
           <li><a href="register.php" class="register-btn">Реєстрація</a></li>
         <?php endif; ?>
@@ -261,28 +244,6 @@ if (isset($_GET['ajax']) && $_GET['ajax'] === '1') {
   </div>
 </header>
 
-<!-- ===== Popup для колекцій (окремо від фільтрів) ===== -->
-<div class="collection-overlay"></div>
-
-<div class="collection-popup" id="collectionPopup">
-  <h2>Додати до колекції</h2>
-
-  <div id="collectionList">
-    <!-- Сюди прилетить список колекцій з get_collections.php -->
-    Завантаження...
-  </div>
-
-  <div class="add-collection-form">
-    <input type="text" id="newCollectionName" placeholder="Нова колекція">
-    <button type="button" onclick="createCollection()">Створити</button>
-  </div>
-
-  <button type="button" class="close-collection" onclick="closeCollectionPopup()" style="margin-top:10px;">
-    Закрити
-  </button>
-</div>
-
-<!-- ===== Основний контент ===== -->
 <main>
   <section class="search-bar">
     <form id="searchForm">
@@ -374,88 +335,14 @@ if (isset($_GET['ajax']) && $_GET['ajax'] === '1') {
   <section id="recipes" class="recipes-container"></section>
 </main>
 
-<!-- ===== Футер ===== -->
 <footer>
   <div class="footer-container">
     <p>© 2025 FoodFusion. Усі права захищено.</p>
   </div>
 </footer>
 
-<!-- ===== JS ===== -->
 <script src="scripts/profile-menu.js"></script>
 <script src="scripts/search.js"></script>
-
-<script>
-let selectedRecipeId = null;
-
-function openCollectionPopup(recipeId) {
-  selectedRecipeId = recipeId;
-
-  const overlay = document.querySelector('.collection-overlay');
-  const popup = document.getElementById('collectionPopup');
-  if (!overlay || !popup) return;
-
-  overlay.classList.add('active');
-  popup.classList.add('active');
-
-  // завантажуємо список колекцій
-  fetch('get_collections.php')
-    .then(res => res.text())
-    .then(html => {
-      const list = document.getElementById('collectionList');
-      if (list) list.innerHTML = html;
-    })
-    .catch(err => console.error(err));
-}
-
-function closeCollectionPopup() {
-  const overlay = document.querySelector('.collection-overlay');
-  const popup = document.getElementById('collectionPopup');
-  if (overlay) overlay.classList.remove('active');
-  if (popup) popup.classList.remove('active');
-}
-
-// цю функцію будемо викликати з get_collections.php на onclick
-function chooseCollection(collectionId) {
-  if (!selectedRecipeId) return;
-
-  fetch(`add_to_collection.php?collection_id=${collectionId}&recipe_id=${selectedRecipeId}`)
-    .then(res => res.json().catch(() => ({})))
-    .then(data => {
-      // можна зробити нормальне повідомлення пізніше
-      alert(data?.message || 'Додано до колекції');
-      closeCollectionPopup();
-    })
-    .catch(err => console.error(err));
-}
-
-function createCollection() {
-  const input = document.getElementById('newCollectionName');
-  if (!input) return;
-  const title = input.value.trim();
-  if (!title) {
-    alert('Введіть назву колекції');
-    return;
-  }
-
-  fetch('create_collection.php', {
-    method: 'POST',
-    headers: {'Content-Type': 'application/x-www-form-urlencoded'},
-    body: 'title=' + encodeURIComponent(title)
-  })
-    .then(res => res.json().catch(() => ({})))
-    .then(data => {
-      if (data?.success) {
-        input.value = '';
-        // перевідкриваємо popup щоб оновити список
-        openCollectionPopup(selectedRecipeId);
-      } else {
-        alert(data?.message || 'Помилка створення колекції');
-      }
-    })
-    .catch(err => console.error(err));
-}
-</script>
 
 </body>
 </html>

@@ -27,7 +27,7 @@ if ($id) {
             $histStmt->execute([$user_id, $id]);
         }
 
-        /* --- КАТЕГОРІЇ РЕЦЕПТА --- */
+        /* --- КАТЕГОРІЇ --- */
         $catStmt = $pdo->prepare("
             SELECT c.name
             FROM recipe_categories rc
@@ -37,7 +37,7 @@ if ($id) {
         $catStmt->execute([$id]);
         $recipe['categories'] = $catStmt->fetchAll(PDO::FETCH_COLUMN);
 
-        /* --- ІНГРЕДІЄНТИ РЕЦЕПТА --- */
+        /* --- ІНГРЕДІЄНТИ --- */
         $ingStmt = $pdo->prepare("
             SELECT 
                 i.name, 
@@ -55,7 +55,7 @@ if ($id) {
 }
 
 /* ===============================
-   2. Чи у фаворитах
+   2. Перевірка “вподобано”
    =============================== */
 $is_favorite = false;
 if (isset($_SESSION['user_id']) && $recipe) {
@@ -104,33 +104,190 @@ if (isset($_SESSION['user_id']) && $recipe) {
 <link rel="stylesheet" href="styles/styles.css">
 <link rel="stylesheet" href="styles/reviews.css">
 
+<style>
+/* ===== ВСПЛИВАЙКА КОЛЕКЦІЙ - НОВИЙ СТИЛЬ ===== */
+
+.collection-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.45);
+  backdrop-filter: blur(3px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .25s ease;
+  z-index: 998;
+}
+.collection-overlay.active {
+  opacity: 1;
+  pointer-events: all;
+}
+
+.collection-popup {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -45%) scale(0.95);
+  width: 360px;
+  max-width: 92%;
+  background: #fff;
+  padding: 22px;
+  border-radius: 18px;
+  box-shadow: 0 12px 30px rgba(0,0,0,0.15);
+  opacity: 0;
+  pointer-events: none;
+  transition: all .25s ease;
+  z-index: 999;
+}
+.collection-popup.active {
+  transform: translate(-50%, -50%) scale(1);
+  opacity: 1;
+  pointer-events: all;
+}
+
+.collection-popup h2 {
+  margin: 0 0 12px 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #2F3E46;
+}
+
+#collectionList {
+  max-height: 260px;
+  overflow-y: auto;
+  margin-bottom: 12px;
+  padding-right: 4px;
+}
+#collectionList::-webkit-scrollbar {
+  width: 6px;
+}
+#collectionList::-webkit-scrollbar-thumb {
+  background: #ddd;
+  border-radius: 6px;
+}
+
+.collection-item {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fafafa;
+  margin-bottom: 6px;
+  cursor: pointer;
+  font-weight: 500;
+  transition: background .2s;
+}
+.collection-item:hover {
+  background: #f1f1f1;
+}
+
+.add-collection-form {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.add-collection-form input {
+  flex: 1;
+  padding: 8px 10px;
+  border: 1px solid #ddd;
+  border-radius: 10px;
+  font-size: 0.95rem;
+}
+.add-collection-form button {
+  padding: 8px 12px;
+  border: none;
+  border-radius: 10px;
+  background: #ff7f50;
+  color: white;
+  cursor: pointer;
+  font-weight: 600;
+  transition: .2s;
+}
+.add-collection-form button:hover {
+  background: #e2683d;
+}
+
+.close-collection {
+  width: 100%;
+  margin-top: 14px;
+  padding: 10px;
+  border-radius: 10px;
+  border: none;
+  background: #ddd;
+  font-weight: 600;
+  cursor: pointer;
+  transition: .2s;
+}
+.close-collection:hover {
+  background: #ccc;
+}
+
+/* Кнопка */
+.collection-btn {
+  background: #f5f5f5;
+  border: none;
+  padding: 9px 14px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 0.95rem;
+  transition: background 0.2s ease, transform 0.1s ease;
+}
+.collection-btn:hover {
+  background: #e6e6e6;
+  transform: translateY(-1px);
+}
+</style>
+
 </head>
 <body>
 
-<!-- Навігація -->
+<!-- ВСПЛИВАЙКА -->
+<div class="collection-overlay"></div>
+<div class="collection-popup" id="collectionPopup">
+  <h2>Додати до колекції</h2>
+
+  <div id="collectionList">Завантаження...</div>
+
+  <div class="add-collection-form">
+    <input type="text" id="newCollectionName" placeholder="Нова колекція">
+    <button type="button" onclick="createCollection()">Створити</button>
+  </div>
+
+  <button type="button" class="close-collection" onclick="closeCollectionPopup()">Закрити</button>
+</div>
+<?php
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
+$isLoggedIn = isset($_SESSION['user_id']);
+$navAvatar = !empty($_SESSION['user_avatar'])
+    ? $_SESSION['user_avatar']
+    : 'assets/images/avatar.png';
+?>
 <header>
   <div class="nav-container">
     <div class="logo">
-      <a href="index.php"><img src="assets/images/FoodFusion.png" alt="FoodFusion Logo"></a>
+      <a href="index.php">
+        <img src="assets/images/FoodFusion.png" alt="FoodFusion Logo">
+      </a>
     </div>
 
     <nav>
       <ul>
         <li><a href="search.php">Пошук рецептів</a></li>
-        <li><a href="calculator.php">Калькулятор калорій</a></li>
+        <li><a class="active" href="calculator.php">Калькулятор калорій</a></li>
         <li><a href="shopping_list.php">Список покупок</a></li>
 
-        <?php if (isset($_SESSION['user_id'])): ?>
+        <?php if ($isLoggedIn): ?>
           <li class="profile-menu">
             <button type="button" class="profile-btn">
-              <img src="assets/images/avatar.png" alt="Profile" />
-              <span><?= htmlspecialchars($_SESSION['user_name']) ?></span>
+              <img src="<?= htmlspecialchars($navAvatar) ?>" alt="Profile">
+              <span><?= htmlspecialchars($_SESSION['user_name'] ?? 'Профіль') ?></span>
             </button>
 
             <ul class="dropdown">
               <li><a href="profile.php">Мій профіль</a></li>
               <li><a href="favorites.php">Вподобані</a></li>
-              <li><a href="collections.php">Колекції</a></li>
+              <li><a href="collections.php">Колекції рецептів</a></li>
               <li><a href="history.php">Історія</a></li>
               <li><a href="logout.php">Вийти</a></li>
             </ul>
@@ -169,15 +326,12 @@ if (isset($_SESSION['user_id']) && $recipe) {
         <?php endif; ?>
 
         <p class="time">⏱ <?= htmlspecialchars($recipe['cook_time']) ?> хв</p>
-
-        <?php if (!empty($recipe['calories'])): ?>
-          <p class="calories">🔥 <?= htmlspecialchars($recipe['calories']) ?> ккал</p>
-        <?php endif; ?>
       </div>
 
-      <p class="description"><?= nl2br(htmlspecialchars($recipe['description'])) ?></p>
-
+      <!-- КНОПКИ -->
       <div class="recipe-actions">
+
+        <!-- Вподобані -->
         <?php if (isset($_SESSION['user_id'])): ?>
             <a href="favorite_toggle.php?recipe_id=<?= $recipe['id'] ?>" class="favorite-btn">
               <?= $is_favorite ? "❤️ У вподобаних" : "🤍 Додати у вподобані" ?>
@@ -185,7 +339,16 @@ if (isset($_SESSION['user_id']) && $recipe) {
         <?php else: ?>
             <a href="login.php" class="favorite-btn">🤍 Додати у вподобані</a>
         <?php endif; ?>
+
+        <!-- Колекції -->
+        <button type="button" class="collection-btn" onclick="openCollectionPopup(<?= $recipe['id'] ?>)">
+          ➕ У колекцію
+        </button>
+
       </div>
+
+      <p class="description"><?= nl2br(htmlspecialchars($recipe['description'])) ?></p>
+
     </div>
   </div>
 
@@ -261,6 +424,57 @@ if (isset($_SESSION['user_id']) && $recipe) {
 <script src="scripts/review.js"></script>
 
 <script>
+// ====== POPUP КОЛЕКЦІЙ ======
+let selectedRecipeId = null;
+
+function openCollectionPopup(recipeId) {
+  selectedRecipeId = recipeId;
+
+  document.querySelector('.collection-overlay').classList.add('active');
+  document.getElementById('collectionPopup').classList.add('active');
+
+  fetch('get_collections.php')
+    .then(res => res.text())
+    .then(html => {
+      document.getElementById('collectionList').innerHTML = html;
+    });
+}
+
+function closeCollectionPopup() {
+  document.querySelector('.collection-overlay').classList.remove('active');
+  document.getElementById('collectionPopup').classList.remove('active');
+}
+
+function chooseCollection(collectionId) {
+  if (!selectedRecipeId) return;
+
+  fetch(`add_to_collection.php?collection_id=${collectionId}&recipe_id=${selectedRecipeId}`)
+    .then(res => res.json())
+    .then(data => {
+      alert(data.message || "Додано!");
+      closeCollectionPopup();
+    });
+}
+
+function createCollection() {
+  const name = document.getElementById('newCollectionName').value.trim();
+  if (!name) return alert("Введіть назву!");
+
+  fetch("create_collection.php", {
+    method: "POST",
+    headers: {"Content-Type": "application/x-www-form-urlencoded"},
+    body: "title=" + encodeURIComponent(name)
+  })
+    .then(res => res.json())
+    .then(data => {
+      if (data.success) {
+        openCollectionPopup(selectedRecipeId);
+      } else {
+        alert(data.message);
+      }
+    });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     loadReviews(<?= $recipe['id'] ?>);
 });

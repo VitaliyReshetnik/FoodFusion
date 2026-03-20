@@ -64,52 +64,66 @@ body {
 /* === Popup filters === */
 .filter-popup {
   position: fixed;
-  top: 50%;
+  top: 90px;
   left: 50%;
-  transform: translate(-50%, -50%);
+  transform: translateX(-50%);
   background: #fff;
-  border-radius: 20px;
-  padding: 25px 35px;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+  border-radius: 24px;
+  padding: 28px 32px;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.22);
+  border: 1px solid rgba(227, 139, 41, 0.12);
   display: none;
   flex-direction: column;
-  gap: 25px;
-  width: 90%;
-  max-width: 1000px;
+  gap: 24px;
+  width: 1240px;
+  height: 720px;
+  max-width: calc(100vw - 80px);
+  max-height: calc(100vh - 120px);
+  overflow-y: auto;
+  overflow-x: hidden;
   z-index: 100;
 }
+
 .filter-popup.active {
   display: flex;
 }
 
+.filter-popup h2 {
+  margin: 0;
+  font-size: 28px;
+  color: #2d2d2d;
+}
+
 .filter-columns {
   display: flex;
-  flex-direction: row-reverse;
+  flex-direction: row;
   justify-content: space-between;
-  gap: 25px;
-  flex-wrap: wrap;
+  gap: 20px;
+  flex-wrap: nowrap;
 }
 
 .filter-col {
   flex: 1;
-  min-width: 200px;
-  background: #fafafa;
-  border-radius: 12px;
-  padding: 15px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+  min-width: 0;
+  background: linear-gradient(180deg, #fffdf9 0%, #fff7ef 100%);
+  border: 1px solid rgba(227, 139, 41, 0.12);
+  border-radius: 16px;
+  padding: 18px;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.05);
 }
 
 .filter-col h3 {
   font-size: 16px;
-  margin-bottom: 6px;
+  margin: 0 0 10px;
   color: #333;
 }
 
 .filter-col label {
   display: block;
   font-size: 14px;
-  margin: 4px 0;
+  margin: 7px 0;
   cursor: pointer;
+  line-height: 1.4;
 }
 
 .filter-col input[type="checkbox"],
@@ -121,70 +135,85 @@ body {
 .range-slider {
   position: relative;
   width: 100%;
-  height: 36px;
+  height: 42px;
+  margin-bottom: 8px;
 }
 
 .range-slider input[type=range] {
   position: absolute;
   -webkit-appearance: none;
+  appearance: none;
   width: 100%;
-  height: 6px;
+  height: 42px;
   background: transparent;
   pointer-events: none;
-  top: 50%;
-  transform: translateY(-50%);
+  top: 0;
+  left: 0;
+  margin: 0;
+  z-index: 3;
 }
 
-.range-slider .slider-track {
-  position: absolute;
+.range-slider input[type=range]:focus {
+  outline: none;
+}
+
+.range-slider input[type=range]::-webkit-slider-runnable-track {
   height: 6px;
-  border-radius: 5px;
-  background: #e38b29;
-  z-index: 1;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 100%;
+  background: transparent;
+}
+
+.range-slider input[type=range]::-moz-range-track {
+  height: 6px;
+  background: transparent;
 }
 
 .range-slider input[type=range]::-webkit-slider-thumb {
-  pointer-events: all;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: #e38b29;
-  cursor: pointer;
   -webkit-appearance: none;
+  appearance: none;
+  pointer-events: auto;
+  width: 20px;
+  height: 20px;
+  margin-top: -7px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 3px solid #e38b29;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.16);
+  cursor: pointer;
+  position: relative;
 }
 
 .range-slider input[type=range]::-moz-range-thumb {
-  pointer-events: all;
-  width: 18px;
-  height: 18px;
+  pointer-events: auto;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
-  background: #e38b29;
+  background: #ffffff;
+  border: 3px solid #e38b29;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.16);
   cursor: pointer;
 }
 
 .slider-track {
   position: absolute;
   height: 6px;
-  border-radius: 5px;
-  background: #ddd;
+  border-radius: 999px;
+  background: #e6e1da;
   top: 50%;
   left: 0;
   right: 0;
   transform: translateY(-50%);
+  z-index: 1;
 }
 
 .slider-range {
   position: absolute;
   height: 6px;
-  border-radius: 5px;
+  border-radius: 999px;
   background: #e38b29;
   top: 50%;
   transform: translateY(-50%);
+  z-index: 2;
 }
-
 
 /* Значення діапазону */
 .range-value {
@@ -192,6 +221,7 @@ body {
   margin-bottom: 10px;
   font-size: 14px;
   color: #555;
+  font-weight: 600;
 }
 
 /* Рейтинг (зірки) */
@@ -200,15 +230,18 @@ body {
   flex-direction: row-reverse;
   justify-content: center;
 }
+
 .stars input {
   display: none;
 }
+
 .stars label {
   font-size: 26px;
   color: #ddd;
   cursor: pointer;
   transition: color 0.2s;
 }
+
 .stars input:checked ~ label,
 .stars label:hover,
 .stars label:hover ~ label {
@@ -217,22 +250,29 @@ body {
 
 /* Кнопки дій */
 .filter-actions {
-  text-align: center;
-  margin-top: 10px;
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 4px;
 }
+
 .filter-actions button {
   background: #e38b29;
   color: white;
   font-weight: 600;
   border: none;
-  padding: 10px 25px;
-  border-radius: 10px;
-  margin: 0 8px;
+  padding: 12px 22px;
+  border-radius: 12px;
+  min-width: 150px;
   cursor: pointer;
-  transition: 0.2s;
+  transition: background 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
+  box-shadow: 0 8px 20px rgba(227, 139, 41, 0.18);
 }
+
 .filter-actions button:hover {
   background: #cf7c22;
+  transform: translateY(-1px);
 }
 
 /* Тіньовий фон */
@@ -242,10 +282,12 @@ body {
   left: 0;
   width: 100%;
   height: 100%;
-  background: rgba(0, 0, 0, 0.5);
+  background: rgba(22, 18, 13, 0.42);
+  backdrop-filter: blur(2px);
   display: none;
   z-index: 90;
 }
+
 .overlay.active {
   display: block;
 }
@@ -293,11 +335,13 @@ body {
   padding: 15px;
   padding-bottom: 45px;
 }
+
 .recipe-card h3 {
   font-size: 18px;
   margin: 5px 0;
   color: #333;
 }
+
 .recipe-card p {
   font-size: 14px;
   color: #777;
@@ -319,10 +363,12 @@ body {
   transition: all 0.25s ease;
   cursor: pointer;
 }
+
 .recipe-card:hover .details-btn {
   opacity: 1;
   transform: translateX(-50%) translateY(0);
 }
+
 .recipe-card .details-btn:hover {
   background-color: #cf7c22;
 }
@@ -335,31 +381,110 @@ body {
   font-size: 16px;
 }
 
+.search-empty-state {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+  min-height: 280px;
+  background: linear-gradient(180deg, #fffdf9 0%, #fff5e9 100%);
+  border: 1px solid rgba(227, 139, 41, 0.15);
+  border-radius: 22px;
+  padding: 34px 24px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.06);
+}
+
+.search-empty-icon {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 34px;
+  background: rgba(227, 139, 41, 0.12);
+}
+
+.search-empty-state h3 {
+  margin: 0;
+  font-size: 24px;
+  color: #2f2a24;
+}
+
+.search-empty-state p {
+  margin: 0;
+  font-size: 15px;
+  color: #6e675f;
+  max-width: 420px;
+}
+
+.recipes-container.is-loading {
+  opacity: 0.72;
+  transition: opacity 0.2s ease;
+}
+
+.search-error-state .search-empty-icon {
+  background: rgba(210, 72, 72, 0.12);
+}
+
 /* === Футер === */
 footer {
   margin-top: auto;
 }
 
 /* === Адаптивність === */
-@media (max-width: 768px) {
-  .search-bar form {
-    flex-direction: column;
-    width: 95%;
-    padding: 15px;
+@media (max-width: 1280px) {
+  .filter-popup {
+    width: calc(100vw - 40px);
+    height: calc(100vh - 120px);
+    max-width: calc(100vw - 40px);
+    max-height: calc(100vh - 120px);
+    padding: 24px 20px;
   }
-  .search-bar input {
-    width: 100%;
+}
+
+@media (max-width: 1100px) {
+  .filter-popup {
+    width: calc(100vw - 24px);
+    height: calc(100vh - 100px);
+    max-width: calc(100vw - 24px);
+    max-height: calc(100vh - 100px);
+    padding: 20px 14px;
+    border-radius: 18px;
+    top: 80px;
   }
-  .search-bar button {
-    width: 100%;
+
+  .filter-popup h2 {
+    font-size: 24px;
   }
+
   .filter-columns {
     flex-direction: column;
+    flex-wrap: nowrap;
   }
+
   .filter-col {
     width: 100%;
   }
+
+  .filter-actions {
+    flex-direction: column;
+  }
+
+  .filter-actions button {
+    width: 100%;
+    margin: 0;
+  }
+
   .recipes-container {
     padding: 20px;
+  }
+
+  .search-empty-state {
+    min-height: 220px;
+    padding: 26px 18px;
   }
 }

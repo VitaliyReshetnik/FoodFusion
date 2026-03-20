@@ -7,13 +7,11 @@ if (!isset($_SESSION['user_id'])) {
     exit;
 }
 
-$user_id = $_SESSION['user_id'];
+$user_id = (int)$_SESSION['user_id'];
 
-/* ===== Авто-очистка записів старше 30 днів ===== */
 $pdo->prepare("DELETE FROM history WHERE user_id = ? AND viewed_at < NOW() - INTERVAL 30 DAY")
     ->execute([$user_id]);
 
-/* ===== Отримуємо історію ===== */
 $stmt = $pdo->prepare("
     SELECT r.*, h.viewed_at
     FROM history h
@@ -23,6 +21,9 @@ $stmt = $pdo->prepare("
 ");
 $stmt->execute([$user_id]);
 $history = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+$historyCount = count($history);
+$latestViewed = !empty($history) ? date("d.m.Y H:i", strtotime($history[0]['viewed_at'])) : '—';
 ?>
 <!DOCTYPE html>
 <html lang="uk">
@@ -39,10 +40,12 @@ $history = $stmt->fetchAll(PDO::FETCH_ASSOC);
 </head>
 
 <body>
-
+<?php
+$isLoggedIn = isset($_SESSION['user_id']);
+$navAvatar = !empty($_SESSION['user_avatar']) ? $_SESSION['user_avatar'] : 'assets/images/avatar.png';
+?>
 <header>
   <div class="nav-container">
-
     <div class="logo">
       <a href="index.php">
         <img src="assets/images/FoodFusion.png" alt="FoodFusion Logo">
@@ -55,11 +58,11 @@ $history = $stmt->fetchAll(PDO::FETCH_ASSOC);
         <li><a href="calculator.php">Калькулятор калорій</a></li>
         <li><a href="shopping_list.php">Список покупок</a></li>
 
-        <?php if (isset($_SESSION['user_id'])): ?>
+        <?php if ($isLoggedIn): ?>
           <li class="profile-menu">
             <button type="button" class="profile-btn">
-              <img src="assets/images/avatar.png" alt="Profile" />
-              <span><?= htmlspecialchars($_SESSION['user_name']) ?></span>
+              <img src="<?= htmlspecialchars($navAvatar) ?>" alt="Profile">
+              <span><?= htmlspecialchars($_SESSION['user_name'] ?? 'Профіль') ?></span>
             </button>
 
             <ul class="dropdown">
@@ -76,78 +79,90 @@ $history = $stmt->fetchAll(PDO::FETCH_ASSOC);
         <?php endif; ?>
       </ul>
     </nav>
-
   </div>
 </header>
 
-<main>
+<main class="saved-page">
+  <section class="saved-hero">
+    <div class="saved-hero__content">
+      <span class="saved-hero__eyebrow">FoodFusion</span>
+      <h1 class="saved-hero__title">Історія переглядів</h1>
+      <p class="saved-hero__text">
+        Тут зберігаються рецепти, які ви відкривали останнім часом.
+      </p>
+    </div>
 
-    <section class="favorites-header">
-        <h1 class="favorites-title">📜 Історія переглядів</h1>
+    <div class="saved-hero__aside saved-hero__aside--double">
+      <div class="saved-stat-card">
+        <span class="saved-stat-card__label">Записів</span>
+        <strong class="saved-stat-card__value"><?= $historyCount ?></strong>
+        <span class="saved-stat-card__hint">за останні 30 днів</span>
+      </div>
 
-        <?php if (!empty($history)): ?>
-            <!-- 🔥 Кнопка очистки історії -->
-            <a href="history_clear.php" class="clear-btn" style="
-              display:inline-block;
-              padding:10px 16px;
-              background:#ff6b6b;
-              color:white;
-              border-radius:10px;
-              text-decoration:none;
-              font-weight:600;
-              margin-top:10px;
-            ">🗑 Очистити історію</a>
-        <?php endif; ?>
+      <div class="saved-stat-card">
+        <span class="saved-stat-card__label">Останній перегляд</span>
+        <strong class="saved-stat-card__value saved-stat-card__value--small"><?= htmlspecialchars($latestViewed) ?></strong>
+        <span class="saved-stat-card__hint">оновлюється автоматично</span>
+      </div>
+    </div>
+  </section>
 
-        <?php if (empty($history)): ?>
-            <p class="no-favorites">Ви ще не переглядали рецепти.</p>
-        <?php endif; ?>
+  <?php if (empty($history)): ?>
+    <section class="saved-empty-state">
+      <div class="saved-empty-state__icon">🕘</div>
+      <h2>Історія ще порожня</h2>
+      <p>Після відкриття рецептів вони автоматично з’являться тут.</p>
+      <a class="saved-primary-btn" href="search.php">Перейти до рецептів</a>
+    </section>
+  <?php else: ?>
+    <section class="saved-toolbar saved-toolbar--right">
+      <a href="history_clear.php" class="saved-danger-btn" onclick="return confirm('Очистити всю історію переглядів?');">
+        Очистити історію
+      </a>
     </section>
 
-    <?php if (!empty($history)): ?>
-        <section class="recipes-container">
-            <?php foreach ($history as $r): ?>
-                <?php
-                    $img = htmlspecialchars($r['image'] ?: 'placeholder.jpg');
-                    $title = htmlspecialchars($r['title']);
-                    $time = (int)$r['cook_time'];
-                    $ratingVal = number_format((float)($r['rating'] ?? 0), 1);
-                    $diff = ucfirst($r['difficulty'] ?? '');
-                    $badge = ($r['is_vegan'])
-                        ? "<span style='color:#27ae60;'>🌱 Веганське</span>"
-                        : "<span style='color:#e67e22;'>🍖 Не веганське</span>";
-                ?>
+    <section class="recipes-container saved-recipes-container">
+      <?php foreach ($history as $r): ?>
+        <?php
+          $id = (int)$r['id'];
+          $title = htmlspecialchars($r['title']);
+          $img = !empty($r['image']) ? htmlspecialchars($r['image']) : '';
+          $time = (int)($r['cook_time'] ?? 0);
+          $diff = trim((string)($r['difficulty'] ?? ''));
+          $diffText = $diff !== '' ? htmlspecialchars(ucfirst($diff)) : 'Без рівня';
+          $viewedAt = date("d.m.Y H:i", strtotime($r['viewed_at']));
+        ?>
+        <div class="recipe-card saved-page-card" onclick="location.href='recipe.php?id=<?= $id ?>'">
+          <div class="image-wrapper">
+            <?php if ($img): ?>
+              <img src="assets/images/<?= $img ?>" alt="<?= $title ?>">
+            <?php else: ?>
+              <div class="no-photo">Фото<br>немає</div>
+            <?php endif; ?>
+          </div>
 
-                <div class="recipe-card">
-                    <img src="assets/images/<?= $img ?>" alt="<?= $title ?>">
+          <div class="info">
+            <div class="saved-card-subline">Переглянуто: <?= htmlspecialchars($viewedAt) ?></div>
+            <h3><?= $title ?></h3>
+            <p>⏱ <?= $time ?> хв • <?= $diffText ?></p>
+          </div>
 
-                    <div class="info">
-                      <h3><?= $title ?></h3>
-                      <p>⏱ <?= $time ?> хв | <?= $diff ?></p>
-                      <p>⭐ <?= $ratingVal ?> / 5</p>
-                      <p><?= $badge ?></p>
+          <div class="saved-inline-actions">
+            <button class="details-btn saved-inline-btn"
+                    onclick="event.stopPropagation(); location.href='recipe.php?id=<?= $id ?>'">
+              Детальніше
+            </button>
 
-                      <p style="margin-top:5px; font-size: 0.9em; color:#444;">
-                        👁 Переглянуто: <?= date("d.m.Y H:i", strtotime($r['viewed_at'])) ?>
-                      </p>
-
-                      <!-- 🔥 Посилання "Видалити з історії" -->
-                      <a href="history_remove.php?id=<?= $r['id'] ?>"
-                         style="color:#d63031; font-size:0.9em; text-decoration:none;">
-                         ❌ Видалити
-                      </a>
-                    </div>
-
-                    <button class="details-btn"
-                        onclick="location.href='recipe.php?id=<?= $r['id'] ?>'">
-                        Детальніше
-                    </button>
-                </div>
-
-            <?php endforeach; ?>
-        </section>
-    <?php endif; ?>
-
+            <a class="saved-remove-link"
+               href="history_remove.php?id=<?= $id ?>"
+               onclick="event.stopPropagation(); return confirm('Видалити цей запис з історії?');">
+              Видалити
+            </a>
+          </div>
+        </div>
+      <?php endforeach; ?>
+    </section>
+  <?php endif; ?>
 </main>
 
 <footer>
@@ -157,6 +172,5 @@ $history = $stmt->fetchAll(PDO::FETCH_ASSOC);
 </footer>
 
 <script src="scripts/profile-menu.js"></script>
-
 </body>
 </html>

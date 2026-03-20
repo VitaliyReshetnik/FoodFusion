@@ -7,79 +7,128 @@ const filterBtn = document.getElementById('filterBtn');
 const closeBtn = document.getElementById('closeFilters');
 const resetBtn = document.getElementById('resetBtn');
 
-// === Відкриття / закриття popup ===
-filterBtn.onclick = () => {
+function openFilters() {
   popup.classList.add('active');
   overlay.classList.add('active');
-};
-closeBtn.onclick = overlay.onclick = () => {
+  document.body.classList.add('popup-open');
+}
+
+function closeFilters() {
   popup.classList.remove('active');
   overlay.classList.remove('active');
-};
+  document.body.classList.remove('popup-open');
+}
 
-// === Новий подвійний повзунок ===
-function updateSliderRange(minId, maxId, trackId, minLabel, maxLabel) {
+filterBtn.onclick = openFilters;
+closeBtn.onclick = closeFilters;
+overlay.onclick = closeFilters;
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && popup.classList.contains('active')) {
+    closeFilters();
+  }
+});
+
+function createDualRangeSlider(minId, maxId, trackId, minLabel, maxLabel) {
   const minSlider = document.getElementById(minId);
   const maxSlider = document.getElementById(maxId);
   const rangeTrack = document.getElementById(trackId);
   const minOutput = document.getElementById(minLabel);
   const maxOutput = document.getElementById(maxLabel);
-  const maxVal = parseInt(maxSlider.max);
 
-  function updateTrack() {
-    let minVal = parseInt(minSlider.value);
-    let maxValNow = parseInt(maxSlider.value);
+  const minLimit = parseInt(minSlider.min, 10);
+  const maxLimit = parseInt(maxSlider.max, 10);
+  const step = parseInt(minSlider.step || '1', 10);
 
-    if (minVal > maxValNow - 1) minSlider.value = maxValNow - 1;
-    if (maxValNow < minVal + 1) maxSlider.value = minVal + 1;
+  function clampValues(activeSlider = null) {
+    let minVal = parseInt(minSlider.value, 10);
+    let maxVal = parseInt(maxSlider.value, 10);
 
-    const percent1 = (minSlider.value / maxVal) * 100;
-    const percent2 = (maxSlider.value / maxVal) * 100;
-    rangeTrack.style.left = percent1 + "%";
-    rangeTrack.style.width = (percent2 - percent1) + "%";
+    if (minVal >= maxVal) {
+      if (activeSlider === minSlider) {
+        minVal = maxVal - step;
+      } else {
+        maxVal = minVal + step;
+      }
+    }
 
-    minOutput.textContent = minSlider.value;
-    maxOutput.textContent = maxSlider.value;
+    minVal = Math.max(minLimit, Math.min(minVal, maxLimit - step));
+    maxVal = Math.min(maxLimit, Math.max(maxVal, minLimit + step));
+
+    minSlider.value = minVal;
+    maxSlider.value = maxVal;
   }
 
-  minSlider.addEventListener("input", updateTrack);
-  maxSlider.addEventListener("input", updateTrack);
-  updateTrack();
+  function render() {
+    const minVal = parseInt(minSlider.value, 10);
+    const maxVal = parseInt(maxSlider.value, 10);
+    const percent1 = ((minVal - minLimit) / (maxLimit - minLimit)) * 100;
+    const percent2 = ((maxVal - minLimit) / (maxLimit - minLimit)) * 100;
+
+    rangeTrack.style.left = percent1 + '%';
+    rangeTrack.style.width = (percent2 - percent1) + '%';
+
+    minOutput.textContent = minVal;
+    maxOutput.textContent = maxVal;
+  }
+
+  function handleInput(event) {
+    clampValues(event.target);
+    render();
+  }
+
+  minSlider.addEventListener('input', handleInput);
+  maxSlider.addEventListener('input', handleInput);
+
+  clampValues();
+  render();
+
+  return {
+    reset() {
+      clampValues();
+      render();
+    }
+  };
 }
 
-updateSliderRange("timeMin", "timeMax", "timeTrack", "timeMinVal", "timeMaxVal");
-updateSliderRange("ingMin", "ingMax", "ingTrack", "ingMinVal", "ingMaxVal");
+const timeSlider = createDualRangeSlider('timeMin', 'timeMax', 'timeTrack', 'timeMinVal', 'timeMaxVal');
+const ingredientSlider = createDualRangeSlider('ingMin', 'ingMax', 'ingTrack', 'ingMinVal', 'ingMaxVal');
 
-// === AJAX-завантаження рецептів ===
 async function loadRecipes() {
   const fd = new FormData(form);
   fd.append('ajax', '1');
   const params = new URLSearchParams(fd);
+
+  recipesBox.classList.add('is-loading');
+
   try {
-    const res = await fetch('search.php?' + params.toString());
+    const res = await fetch('search.php?' + params.toString(), {
+      headers: {
+        'X-Requested-With': 'XMLHttpRequest'
+      }
+    });
+
     const html = await res.text();
     recipesBox.innerHTML = html;
   } catch (e) {
-    recipesBox.innerHTML = "<p style='text-align:center;color:red;'>Помилка завантаження 😢</p>";
+    recipesBox.innerHTML = "<div class='search-empty-state search-error-state'><div class='search-empty-icon'>⚠️</div><h3>Не вдалося завантажити результати</h3><p>Спробуй оновити пошук ще раз.</p></div>";
     console.error(e);
+  } finally {
+    recipesBox.classList.remove('is-loading');
   }
 }
 
-// === Подія “Знайти” ===
 form.addEventListener('submit', (e) => {
   e.preventDefault();
   loadRecipes();
-  popup.classList.remove('active');
-  overlay.classList.remove('active');
+  closeFilters();
 });
 
-// === Скидання ===
 resetBtn.onclick = () => {
   form.reset();
-  updateSliderRange("timeMin", "timeMax", "timeTrack", "timeMinVal", "timeMaxVal");
-  updateSliderRange("ingMin", "ingMax", "ingTrack", "ingMinVal", "ingMaxVal");
+  timeSlider.reset();
+  ingredientSlider.reset();
   loadRecipes();
 };
 
-// === Початкове завантаження ===
 document.addEventListener('DOMContentLoaded', loadRecipes);
